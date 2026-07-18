@@ -1,0 +1,5 @@
+# Additional dependencies for the FastAPI layer only.
+# Install alongside the root requirements.txt:
+#   pip install -r requirements.txt -r backend_api/requirements.txt
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
