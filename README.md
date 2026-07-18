@@ -1,143 +1,244 @@
-# 🔎 AI Research Agent
+# AI Research Agent
 
-![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python&logoColor=white)
-![LangChain](https://img.shields.io/badge/LangChain-Framework-1C3C3C?logo=langchain&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-API%20Layer-009688?logo=fastapi&logoColor=white)
-![React](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react&logoColor=black)
-![Tavily](https://img.shields.io/badge/Search-Tavily%20API-orange)
-![License](https://img.shields.io/badge/License-MIT-green)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A production-style **AI Research Agent**: a Python/LangChain backend that searches the
-live web (Tavily), cleans and deduplicates results, and uses an LLM (**OpenAI GPT** or
-**Groq Llama**) to generate a structured research report — usable from the **command
-line**, a **REST API**, or a **premium React web dashboard**.
+AI Research Agent is a full-stack research application that searches the live web with Tavily, evaluates evidence, and generates structured reports with OpenAI or Groq models. Use it from the command line, through a FastAPI REST API, or from the React dashboard.
 
----
+## Highlights
 
-## Three ways to run it
+- Live web research with Tavily
+- OpenAI and Groq model support
+- Research planning, evidence evaluation, report review, and source citations
+- Text, Markdown, and JSON report exports
+- FastAPI endpoints for research, history, downloads, settings, and analytics
+- React dashboard with history, analytics, settings, themes, and report tools
+- Shared research pipeline across the CLI, API, and web interface
 
-| Interface | What it is | Where |
-|---|---|---|
-| **CLI** | The original terminal tool | `python app.py` |
-| **REST API** | FastAPI wrapper around the same `ResearchAgent` | `backend_api/` |
-| **Web Dashboard** | React/TypeScript/Tailwind SaaS UI, calls the REST API | `frontend/` |
+## Architecture
 
-All three call the exact same, unmodified research pipeline in `agent/` — the CLI and
-the API are just different front doors to the same logic (see
-[`docs/architecture.md`](docs/architecture.md)).
+```text
+React dashboard (frontend/)
+          |
+          v
+FastAPI service (backend_api/)
+          |
+          v
+Research pipeline (agent/) ----> Tavily search
+          |
+          +---------------------> OpenAI or Groq
+          |
+          v
+Reports and history (output/)
+```
 
----
+See [docs/architecture.md](docs/architecture.md) for the detailed execution flow.
 
-## Quick Start — CLI only
+## Project Structure
+
+```text
+.
+|-- agent/                 Core research pipeline
+|-- backend_api/           FastAPI routes, schemas, and service layer
+|-- frontend/              React, TypeScript, Vite, and Tailwind dashboard
+|-- tests/                 Backend test suite
+|-- utils/                 Logging, validation, storage, and formatting helpers
+|-- docs/architecture.md   Architecture documentation
+|-- app.py                 CLI entry point
+|-- config.py              Environment configuration and validation
+`-- requirements.txt       Core Python dependencies
+```
+
+## Prerequisites
+
+- Python 3.11 or newer
+- Node.js 18 or newer for the web dashboard
+- A [Tavily API key](https://tavily.com/)
+- An API key for either [OpenAI](https://platform.openai.com/) or [Groq](https://console.groq.com/)
+
+## Installation
+
+### 1. Clone the repository
 
 ```bash
-python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
+git clone https://github.com/Zafar488/AI-Research-Agent.git
+cd AI-Research-Agent
+```
+
+### 2. Create a Python environment
+
+Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-cp .env.example .env      # fill in TAVILY_API_KEY + your LLM provider key
+```
+
+macOS or Linux:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 3. Configure environment variables
+
+Create a `.env` file in the repository root. The file is ignored by Git and must never be committed.
+
+Groq example:
+
+```dotenv
+TAVILY_API_KEY=your_tavily_key
+MODEL_PROVIDER=groq
+MODEL_NAME=llama-3.3-70b-versatile
+GROQ_API_KEY=your_groq_key
+MAX_SEARCH_RESULTS=5
+LLM_TEMPERATURE=0.3
+```
+
+OpenAI example:
+
+```dotenv
+TAVILY_API_KEY=your_tavily_key
+MODEL_PROVIDER=openai
+MODEL_NAME=gpt-4o-mini
+OPENAI_API_KEY=your_openai_key
+MAX_SEARCH_RESULTS=5
+LLM_TEMPERATURE=0.3
+```
+
+| Variable | Required | Description |
+|---|---:|---|
+| `TAVILY_API_KEY` | Yes | Tavily web-search API key |
+| `MODEL_PROVIDER` | Yes | `openai` or `groq`; defaults to `groq` |
+| `MODEL_NAME` | Yes | Model used to generate and review reports |
+| `OPENAI_API_KEY` | For OpenAI | OpenAI API key |
+| `GROQ_API_KEY` | For Groq | Groq API key |
+| `MAX_SEARCH_RESULTS` | No | Results per query; default is `5`, range is 1-20 |
+| `LLM_TEMPERATURE` | No | Model temperature; default is `0.3`, range is 0-1 |
+
+## Run the CLI
+
+Research one topic:
+
+```bash
 python app.py --topic "Agentic AI"
 ```
 
-## Quick Start — Web App (API + Frontend)
+Interactive mode:
 
-**1. Backend API**
 ```bash
-pip install -r requirements.txt -r backend_api/requirements.txt
-cp .env.example .env      # fill in your keys, same as CLI setup
+python app.py
+```
+
+Research multiple comma-separated topics:
+
+```bash
+python app.py --multi
+```
+
+Skip the JSON export with `--no-json`.
+
+## Run the Web Application
+
+### Backend API
+
+Install the API dependencies in the active Python environment:
+
+```bash
+pip install -r backend_api/requirements.txt
 uvicorn backend_api.main:app --reload --port 8000
 ```
-This exposes `http://localhost:8000` with interactive docs at
-`http://localhost:8000/docs`.
 
-**2. Frontend**
+The API is available at `http://localhost:8000`, with interactive documentation at `http://localhost:8000/docs`.
+
+### Frontend
+
+In a second terminal:
+
 ```bash
 cd frontend
 npm install
-cp .env.example .env      # VITE_API_BASE_URL=http://localhost:8000 (default)
-npm run dev
-```
-Open **http://localhost:5173** — the Research, History, and Analytics pages are all
-backed by real data from the API above.
-
----
-
-## Environment Variables
-
-Same `.env` (project root) powers both the CLI and the API:
-
-| Variable | Required | Description |
-|---|---|---|
-| `TAVILY_API_KEY` | ✅ Always | Get a free key at [tavily.com](https://tavily.com) |
-| `MODEL_PROVIDER` | ✅ Always | `openai` or `groq` (server-side default; overridable per-request from the web UI) |
-| `MODEL_NAME` | ✅ Always | e.g. `gpt-4o-mini` or `llama-3.3-70b-versatile` |
-| `OPENAI_API_KEY` | If using OpenAI | [platform.openai.com](https://platform.openai.com) |
-| `GROQ_API_KEY` | If using Groq | Free at [console.groq.com](https://console.groq.com) |
-| `MAX_SEARCH_RESULTS` | Optional (default `5`) | Results per query |
-| `LLM_TEMPERATURE` | Optional (default `0.3`) | Server-side default temperature |
-
-The frontend has its own `.env` (in `frontend/`) with just `VITE_API_BASE_URL`.
-
-## Features
-
-- ✔ Live web search via Tavily · ✔ LangChain prompt templates + chains
-- ✔ Dual LLM support: OpenAI or Groq, selectable server-wide (`.env`) or per-request (web UI)
-- ✔ Duplicate removal & noisy-result filtering · ✔ Source citations
-- ✔ Centralized logging, robust exception handling, retries with backoff
-- ✔ `.txt` / `.md` / `.json` report export
-- ✔ **REST API** (`backend_api/`): research, history, analytics, downloads — all reading/writing the same `output/` folder the CLI uses
-- ✔ **Web Dashboard** (`frontend/`): live search-result cards, animated loading steps, a structured report viewer (copy/download/print/share/fullscreen), real analytics charts (Recharts), searchable history, dark/light/system theme
-
-## Folder Structure
-
-```
-Research-Agent/
-├── app.py                    # CLI entry point
-├── config.py                  # Environment/config loading + validation (Pydantic)
-├── requirements.txt
-│
-├── agent/                     # Core research pipeline (used by CLI AND API — unchanged)
-│   ├── research_agent.py
-│   ├── prompts.py
-│   ├── tools.py
-│   ├── chains.py
-│   └── summarizer.py
-│
-├── utils/                     # Logging, validation, formatting, file I/O, retry/helpers
-│
-├── backend_api/                # FastAPI layer — NEW, wraps agent/ over HTTP
-│   ├── main.py                  # Routes
-│   ├── service.py                # Bridges HTTP <-> ResearchAgent + history/analytics
-│   ├── schemas.py                 # Pydantic request/response models
-│   └── requirements.txt
-│
-├── frontend/                   # React/TypeScript/Tailwind SaaS dashboard — NEW
-│   ├── src/
-│   │   ├── components/ pages/ hooks/ services/ context/ types/
-│   └── README.md                 # Frontend-specific docs
-│
-├── output/                     # Generated reports (.txt/.md/.json) — shared by CLI & API
-├── logs/                        # research_agent.log
-├── tests/                        # Backend unit tests (pytest)
-└── docs/architecture.md           # Full execution-flow diagram
 ```
 
-## Testing
+Copy `frontend/.env.example` to `frontend/.env`, or create it with:
+
+```dotenv
+VITE_API_BASE_URL=http://localhost:8000
+```
+
+Start the development server:
 
 ```bash
-pip install pytest
-python -m pytest tests/ -v
+npm run dev
 ```
-18 tests cover validation, formatting, search, and the cleaning/report pipeline — all
-mocked at the network boundary, no real API keys needed.
+
+Open `http://localhost:5173` in your browser.
+
+For a deployed frontend, set `FRONTEND_ORIGIN` in the backend environment to the frontend origin allowed by CORS.
+
+## API Endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| `GET` | `/api/health` | Service and configuration status |
+| `GET` | `/api/settings` | Active model configuration |
+| `POST` | `/api/research` | Run a research task |
+| `GET` | `/api/history` | List saved reports |
+| `GET` | `/api/history/{record_id}` | Retrieve one saved report |
+| `DELETE` | `/api/history/{record_id}` | Delete one saved report |
+| `GET` | `/api/download/{record_id}/{fmt}` | Download `txt`, `md`, or `json` output |
+| `GET` | `/api/analytics` | Research usage analytics |
+
+Example request:
+
+```bash
+curl -X POST http://localhost:8000/api/research \
+  -H "Content-Type: application/json" \
+  -d '{"topic":"Agentic AI","provider":"groq","save_json":true}'
+```
+
+## Testing and Build
+
+Run the backend tests:
+
+```bash
+python -m pytest -q
+```
+
+The current suite contains 39 tests and does not require live API calls.
+
+Build the frontend:
+
+```bash
+cd frontend
+npm run build
+```
+
+## Generated Files
+
+- Research reports and history are stored in `output/`.
+- Application logs are stored in `logs/`.
+- Generated output, logs, virtual environments, dependencies, and real `.env` files are excluded from Git.
 
 ## Troubleshooting
 
-| Problem | Fix |
+| Problem | Resolution |
 |---|---|
-| `Configuration error: TAVILY_API_KEY is missing` | Copy `.env.example` → `.env` and fill in your key |
-| Frontend shows "Could not reach the backend API" | Make sure `uvicorn backend_api.main:app` is running on the port in `frontend/.env` |
-| CORS error in browser console | Add your frontend's origin to `_ALLOWED_ORIGINS` in `backend_api/main.py` |
-| History/Analytics pages are empty | Run at least one research query first — both read from `output/*.json` |
-| `The AI model failed to generate the report` | Check your provider's API key and that `MODEL_NAME` is valid for it |
+| Configuration reports a missing key | Check the root `.env` and confirm the selected provider has its API key |
+| Frontend cannot reach the API | Start FastAPI on port 8000 and check `VITE_API_BASE_URL` |
+| Browser reports a CORS error | Set `FRONTEND_ORIGIN` to the deployed frontend origin |
+| History or analytics is empty | Complete at least one research task with JSON saving enabled |
+| Model generation fails | Verify the provider key and confirm `MODEL_NAME` exists for that provider |
+
+## Security
+
+Never commit API keys or real `.env` files. If a key is exposed, revoke and rotate it immediately.
 
 ## License
 
